@@ -141,6 +141,16 @@ class Button extends StatelessWidget {
         break;
     }
 
+    if (!enabled) {
+      // the per-type colors above override the theme's disabled colors
+      final onSurface = Theme.of(context).colorScheme.onSurface;
+      style = style?.copyWith(
+        backgroundColor: WidgetStatePropertyAll(onSurface.withAlpha(31)),
+        foregroundColor: WidgetStatePropertyAll(onSurface.withAlpha(97)),
+        side: const WidgetStatePropertyAll(BorderSide.none),
+      );
+    }
+
     return ElevatedButton(
       style: style,
       onPressed: isLoading == true || !enabled
