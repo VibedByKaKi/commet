@@ -6,6 +6,9 @@ bool _started = false;
 
 /// Flutter's web `Link` widget creates `<a target="_blank" rel="noreferrer noopener">`
 /// elements and offers no way to change `rel`, so `nofollow` is added here.
+///
+/// Flutter also cancels the browser's context menu for everything inside the
+/// app, so the `contextmenu` event of these anchors is kept from reaching it.
 void ensureNofollowOnLinks() {
   if (_started) return;
   _started = true;
@@ -51,7 +54,17 @@ void _addNofollow(web.Element element) {
   if (element.getAttribute('target') != '_blank') return;
 
   final rel = element.getAttribute('rel') ?? '';
-  if (rel.split(' ').contains('nofollow')) return;
+  if (!rel.split(' ').contains('nofollow')) {
+    element.setAttribute('rel', '$rel nofollow'.trim());
+  }
 
-  element.setAttribute('rel', '$rel nofollow'.trim());
+  if (element.getAttribute(_contextMenuMarker) == null) {
+    element.setAttribute(_contextMenuMarker, 'true');
+    element.addEventListener(
+      'contextmenu',
+      ((web.Event event) => event.stopPropagation()).toJS,
+    );
+  }
 }
+
+const _contextMenuMarker = 'data-halley-contextmenu';
