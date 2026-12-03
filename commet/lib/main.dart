@@ -249,7 +249,8 @@ Future<void> initGuiRequirements() async {
   MediaKit.ensureInitialized();
 
   var locale = PlatformDispatcher.instance.locale;
-  final languageCode = locale.languageCode.isEmpty ? 'en' : locale.languageCode;
+  final languageCode = preferences.languageOverride.value ??
+      (locale.languageCode.isEmpty ? 'en' : locale.languageCode);
 
   await Future.wait([
     UnicodeEmojis.load(),

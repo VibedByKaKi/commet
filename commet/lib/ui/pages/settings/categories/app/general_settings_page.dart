@@ -7,6 +7,7 @@ import 'package:commet/utils/update_checker.dart';
 import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart';
 
+import 'package:tiamat/tiamat.dart' as tiamat;
 import 'package:tiamat/tiamat.dart';
 
 class GeneralSettingsPage extends StatefulWidget {
@@ -102,6 +103,37 @@ class GeneralSettingsPageState extends State<GeneralSettingsPage> {
       desc: "Label describing toggle of media previews for public rooms",
       name: "labelMediaPreviewPublicRoomsToggleDescription");
 
+  static const Map<String, String> languageNames = {
+    "ar": "العربية",
+    "be": "Беларуская",
+    "cs": "Čeština",
+    "da": "Dansk",
+    "de": "Deutsch",
+    "en": "English",
+    "es": "Español",
+    "et": "Eesti",
+    "eu": "Euskara",
+    "fa": "فارسی",
+    "fi": "Suomi",
+    "fr": "Français",
+    "hu": "Magyar",
+    "it": "Italiano",
+    "ja": "日本語",
+    "ko": "한국어",
+    "nb": "Norsk bokmål",
+    "pl": "Polski",
+    "pt": "Português",
+    "pt_BR": "Português (Brasil)",
+    "ro": "Română",
+    "ru": "Русский",
+    "sv": "Svenska",
+    "ta": "தமிழ்",
+    "tr": "Türkçe",
+    "uk": "Українська",
+    "zh": "中文 (简体)",
+    "zh_Hant": "中文 (繁體)",
+  };
+
   @override
   void initState() {
     super.initState();
@@ -111,6 +143,29 @@ class GeneralSettingsPageState extends State<GeneralSettingsPage> {
   Widget build(BuildContext context) {
     return Column(
       children: [
+        Panel(
+          header: "Language",
+          mode: TileType.surfaceContainerLow,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              tiamat.Text.labelLow(
+                  "You may need to restart the app for this to take effect"),
+              tiamat.DropdownSelector<String?>(
+                  items: [null, ...languageNames.keys],
+                  itemBuilder: (item) => tiamat.Text.label(
+                      item == null ? "System default" : languageNames[item]!),
+                  onItemSelected: (item) async {
+                    await preferences.languageOverride.set(item);
+                    setState(() {});
+                  },
+                  value: preferences.languageOverride.value),
+            ],
+          ),
+        ),
+        const SizedBox(
+          height: 10,
+        ),
         Panel(
           header: labelThirdPartyServicesTitle,
           mode: TileType.surfaceContainerLow,

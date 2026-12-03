@@ -546,6 +546,9 @@ class Preferences {
   NullableBoolPreference checkForUpdates =
       NullableBoolPreference("check_for_updates", defaultValue: null);
 
+  NullableStringPreference languageOverride =
+      NullableStringPreference("language_override", defaultValue: null);
+
   NullableStringPreference layoutOverride =
       NullableStringPreference("layout_override", defaultValue: null);
 
