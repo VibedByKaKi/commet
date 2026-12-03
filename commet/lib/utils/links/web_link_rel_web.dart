@@ -53,6 +53,10 @@ void _addNofollow(web.Element element) {
   if (element.tagName.toLowerCase() != 'a') return;
   if (element.getAttribute('target') != '_blank') return;
 
+  // The anchor covers the link text and receives the pointer, so Flutter's
+  // own cursor handling never sees the hover
+  (element as web.HTMLElement).style.cursor = 'pointer';
+
   final rel = element.getAttribute('rel') ?? '';
   if (!rel.split(' ').contains('nofollow')) {
     element.setAttribute('rel', '$rel nofollow'.trim());

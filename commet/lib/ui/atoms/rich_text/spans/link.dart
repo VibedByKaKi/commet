@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:commet/main.dart';
 import 'package:commet/ui/atoms/link_actions_sheet.dart';
 import 'package:commet/ui/atoms/link_hover_tooltip.dart';
@@ -82,55 +80,78 @@ class LinkSpan {
       );
     }
 
+    final hoverable =
+        _hasHoverTooltip && preferences.useNativeLinks.value && uri != null;
+
     // A tooltip would only repeat what the link already shows
-    final tooltipUri = _hasHoverTooltip &&
-            preferences.useNativeLinks.value &&
-            uri != null &&
+    final tooltipUri = hoverable &&
             _withoutTrailingSlash(text) != _withoutTrailingSlash(uri.toString())
         ? uri
         : null;
 
-    Timer? longPressTimer;
-    var longPressed = false;
-
     return TextSpan(
         text: text,
         style: linkStyle,
-        mouseCursor: tooltipUri != null ? SystemMouseCursors.click : null,
+        mouseCursor: hoverable ? SystemMouseCursors.click : null,
         onEnter: tooltipUri != null
             ? (_) => LinkHoverTooltip.show(context, tooltipUri)
             : null,
         onExit: tooltipUri != null ? (_) => LinkHoverTooltip.hide() : null,
-        recognizer: TapGestureRecognizer()
-          ..onTapDown = (_) {
-            longPressed = false;
-            longPressTimer?.cancel();
-
-            if (!_isMobile || uri == null) return;
-
-            longPressTimer = Timer(const Duration(milliseconds: 500), () {
-              longPressed = true;
-              HapticFeedback.mediumImpact();
-              LinkActionsSheet.show(context, uri);
-            });
-          }
-          ..onTapUp = (_) {
-            longPressTimer?.cancel();
-          }
-          ..onTapCancel = () {
-            longPressTimer?.cancel();
-          }
-          ..onTap = () {
-            // releasing after a long press is not a tap
-            if (longPressed) {
-              longPressed = false;
-              return;
-            }
-
+        recognizer: _LinkGestureRecognizer(
+          onTap: () {
             LinkHoverTooltip.hide();
             if (destination != null) {
               LinkUtils.open(destination, clientId: clientId, context: context);
             }
-          });
+          },
+          onLongPress: _isMobile && uri != null
+              ? () {
+                  HapticFeedback.mediumImpact();
+                  LinkActionsSheet.show(context, uri);
+                }
+              : null,
+        ));
+  }
+}
+
+/// Tap and long press in one recognizer.
+///
+/// A plain [TapGestureRecognizer] never claims a long press, so the long press
+/// recognizer of the message around the link would win the gesture arena. This
+/// one claims the gesture once the deadline passes, which is a little shorter
+/// than the system long press timeout so it is decided first.
+class _LinkGestureRecognizer extends PrimaryPointerGestureRecognizer {
+  _LinkGestureRecognizer({required this.onTap, this.onLongPress})
+      : super(
+            deadline:
+                onLongPress == null ? null : const Duration(milliseconds: 400));
+
+  final VoidCallback onTap;
+  final VoidCallback? onLongPress;
+
+  bool _longPressed = false;
+
+  @override
+  String get debugDescription => 'link';
+
+  @override
+  void didExceedDeadline() {
+    _longPressed = true;
+    resolve(GestureDisposition.accepted);
+    onLongPress?.call();
+  }
+
+  @override
+  void handlePrimaryPointer(PointerEvent event) {
+    if (event is PointerUpEvent && !_longPressed) {
+      resolve(GestureDisposition.accepted);
+      onTap();
+    }
+  }
+
+  @override
+  void didStopTrackingLastPointer(int pointer) {
+    _longPressed = false;
+    super.didStopTrackingLastPointer(pointer);
   }
 }
