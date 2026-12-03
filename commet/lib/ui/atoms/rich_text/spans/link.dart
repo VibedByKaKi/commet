@@ -57,15 +57,17 @@ class LinkSpan {
       );
     }
 
-    final showTooltip =
-        _hasHoverTooltip && preferences.useNativeLinks.value && uri != null;
+    final tooltipUri =
+        _hasHoverTooltip && preferences.useNativeLinks.value ? uri : null;
 
     return TextSpan(
         text: text,
         style: linkStyle,
-        mouseCursor: showTooltip ? SystemMouseCursors.click : null,
-        onEnter: showTooltip ? (_) => LinkHoverTooltip.show(context, uri) : null,
-        onExit: showTooltip ? (_) => LinkHoverTooltip.hide() : null,
+        mouseCursor: tooltipUri != null ? SystemMouseCursors.click : null,
+        onEnter: tooltipUri != null
+            ? (_) => LinkHoverTooltip.show(context, tooltipUri)
+            : null,
+        onExit: tooltipUri != null ? (_) => LinkHoverTooltip.hide() : null,
         recognizer: TapGestureRecognizer()
           ..onTap = () {
             LinkHoverTooltip.hide();

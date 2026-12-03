@@ -30,7 +30,8 @@ class LinkHoverTooltip {
                       const BorderRadius.only(topRight: Radius.circular(6)),
                 ),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   child: Text(
                     uri.toString(),
                     maxLines: 1,

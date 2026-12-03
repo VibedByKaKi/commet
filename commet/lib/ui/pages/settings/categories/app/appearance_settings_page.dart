@@ -155,7 +155,8 @@ class _AppearanceSettingsPageState extends State<AppearanceSettingsPage> {
   String get labelUseNativeLinksDescription => Intl.message(
         "On web, render links as real hyperlinks which open in a new tab (requires the link warning to be disabled). On desktop, show the address of a hovered link in the bottom left corner",
         name: "labelUseNativeLinksDescription",
-        desc: "Description for rendering links in messages as native hyperlinks",
+        desc:
+            "Description for rendering links in messages as native hyperlinks",
       );
 
   String get labelDisableLinkWarning => Intl.message(

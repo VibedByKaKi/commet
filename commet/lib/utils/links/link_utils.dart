@@ -64,7 +64,8 @@ class LinkUtils {
 
     var openUrl = uri;
 
-    bypassConfirmation = bypassConfirmation || preferences.disableLinkWarning.value;
+    bypassConfirmation =
+        bypassConfirmation || preferences.disableLinkWarning.value;
 
     if (context != null) {
       var handler = await SmartLinkHandling.getHandler(openUrl);
