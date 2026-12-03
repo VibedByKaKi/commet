@@ -493,8 +493,9 @@ jobs:
         needs.build-android.result == 'success'
         || needs.build-linux.result == 'success'
         || needs.build-macos.result == 'success'
+        || needs.build-web.result == 'success'
       )
-    needs: [build-android, build-linux, build-macos]
+    needs: [build-android, build-linux, build-macos, build-web]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -538,6 +539,15 @@ jobs:
           # and the .zip file disappears.
           skip-decompress: true
 
+      - name: Download web artifact
+        if: needs.build-web.result == 'success'
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          pattern: commet-web-*
+          path: artifacts/web
+          merge-multiple: true
+
       - name: Assemble and publish latest prerelease
         env:
           GH_TOKEN: ${{ github.token }}
@@ -551,6 +561,7 @@ jobs:
           echo "Android tree:"; find artifacts/android -maxdepth 3 -type f 2>/dev/null | head || true
           echo "Linux tree:"; find artifacts/linux -maxdepth 2 -type f 2>/dev/null | head || true
           echo "macOS tree:"; find artifacts/macos -maxdepth 3 2>/dev/null | head || true
+          echo "Web tree:"; find artifacts/web -maxdepth 2 2>/dev/null | head || true
 
           apk="$(find artifacts/android -type f -name '*.apk' 2>/dev/null | head -n1 || true)"
           if [[ -n "${apk}" ]]; then
@@ -576,6 +587,12 @@ jobs:
             (cd artifacts/macos && zip -qr "$GITHUB_WORKSPACE/dist/Halley-macos.zip" commet.app)
             files+=(dist/Halley-macos.zip)
             notes+=$'\n- macOS: Halley-macos.zip'
+          fi
+
+          if [[ -f artifacts/web/index.html ]]; then
+            (cd artifacts/web && zip -qr "$GITHUB_WORKSPACE/dist/Halley-web.zip" .)
+            files+=(dist/Halley-web.zip)
+            notes+=$'\n- Web: Halley-web.zip'
           fi
 
           if [[ ${#files[@]} -eq 0 ]]; then
