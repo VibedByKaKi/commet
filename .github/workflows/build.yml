@@ -590,7 +590,6 @@ jobs:
             --notes "${notes}"
 
   build-web:
-    if: startsWith(github.ref, 'refs/tags/')
     needs: codegen
     runs-on: ubuntu-latest
     steps:
