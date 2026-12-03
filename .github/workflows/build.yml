@@ -663,6 +663,18 @@ jobs:
           cd $PROJECT_PATH
           flutter pub get
 
+      # Builds the vodozemac wasm bindings and the LiveKit e2ee worker, which are
+      # gitignored. Without them the app never gets past the logo.
+      - uses: moonrepo/setup-rust@v1
+
+      - name: Add Rust sources component
+        run: rustup component add rust-src --toolchain nightly-x86_64-unknown-linux-gnu
+
+      - name: Prepare web
+        run: |
+          cd $PROJECT_PATH
+          ./scripts/prepare-web.sh
+
       - name: Build Web
         run: |
           cd $PROJECT_PATH
