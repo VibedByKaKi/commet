@@ -114,20 +114,23 @@ class LinkSpan {
               LinkActionsSheet.show(context, uri);
             });
           }
-          ..onTapUp = (_) => longPressTimer?.cancel()
-            ..onTapCancel = () => longPressTimer?.cancel()
-              ..onTap = () {
-                // releasing after a long press is not a tap
-                if (longPressed) {
-                  longPressed = false;
-                  return;
-                }
+          ..onTapUp = (_) {
+            longPressTimer?.cancel();
+          }
+          ..onTapCancel = () {
+            longPressTimer?.cancel();
+          }
+          ..onTap = () {
+            // releasing after a long press is not a tap
+            if (longPressed) {
+              longPressed = false;
+              return;
+            }
 
-                LinkHoverTooltip.hide();
-                if (destination != null) {
-                  LinkUtils.open(destination,
-                      clientId: clientId, context: context);
-                }
-              });
+            LinkHoverTooltip.hide();
+            if (destination != null) {
+              LinkUtils.open(destination, clientId: clientId, context: context);
+            }
+          });
   }
 }
