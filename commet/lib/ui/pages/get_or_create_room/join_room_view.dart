@@ -29,6 +29,9 @@ class _JoinRoomViewState extends State<JoinRoomView> {
   String text = "";
   bool loading = false;
   bool joinLoading = false;
+  bool canJoin = false;
+  String? error;
+  int searchId = 0;
 
   late TextEditingController controller;
 
@@ -49,6 +52,69 @@ class _JoinRoomViewState extends State<JoinRoomView> {
         name: "placeholderRoomAlias",
         desc: "Placeholder / Example for a room alias.",
       );
+
+  String get errorInvalidAddress => Intl.message(
+        "This is not a valid room address",
+        name: "errorRoomPreviewInvalidAddress",
+        desc: "Shown when the entered room address could not be understood",
+      );
+
+  String get errorNotFoundOrPrivate => Intl.message(
+        "Room not found, or it is private and cannot be previewed. You can still try joining it if you were invited",
+        name: "errorRoomPreviewNotFoundOrPrivate",
+        desc:
+            "Shown when the server has no preview for a room address, but joining might still work",
+      );
+
+  String get errorUnsupported => Intl.message(
+        "Your homeserver does not support room previews. You can still try joining",
+        name: "errorRoomPreviewUnsupported",
+        desc: "Shown when the homeserver does not implement room previews",
+      );
+
+  String get errorForbidden => Intl.message(
+        "The server does not allow previewing this room. You can still try joining",
+        name: "errorRoomPreviewForbidden",
+        desc: "Shown when the homeserver refuses to preview a room",
+      );
+
+  String get errorServerUnreachable => Intl.message(
+        "Your homeserver could not reach the server hosting this room. You can still try joining",
+        name: "errorRoomPreviewServerUnreachable",
+        desc:
+            "Shown when the homeserver failed to contact the server of the room",
+      );
+
+  String get errorRateLimited => Intl.message(
+        "Too many requests, try again in a moment. You can still try joining",
+        name: "errorRoomPreviewRateLimited",
+        desc: "Shown when the homeserver rate limits room previews",
+      );
+
+  String get errorNetwork => Intl.message(
+        "Could not reach your homeserver, check your connection. You can still try joining",
+        name: "errorRoomPreviewNetwork",
+        desc: "Shown when a room preview request fails due to the network",
+      );
+
+  String get errorNoPreviewData => Intl.message(
+        "The server returned no information about this room",
+        name: "errorRoomPreviewNoData",
+        desc: "Shown when the homeserver responds to a preview without a room",
+      );
+
+  String messageForFailure(RoomPreviewException exception) {
+    return switch (exception.failure) {
+      RoomPreviewFailure.invalidAddress => errorInvalidAddress,
+      RoomPreviewFailure.notFoundOrPrivate => errorNotFoundOrPrivate,
+      RoomPreviewFailure.unsupported => errorUnsupported,
+      RoomPreviewFailure.forbidden => errorForbidden,
+      RoomPreviewFailure.serverUnreachable => errorServerUnreachable,
+      RoomPreviewFailure.rateLimited => errorRateLimited,
+      RoomPreviewFailure.network => errorNetwork,
+      RoomPreviewFailure.unknown => exception.details,
+    };
+  }
 
   @override
   void initState() {
@@ -87,26 +153,42 @@ class _JoinRoomViewState extends State<JoinRoomView> {
                               padding: const EdgeInsets.all(8.0),
                               child: RoomPreviewView(previewData: preview!),
                             )
-                          : Container()),
+                          : error != null
+                              ? Padding(
+                                  padding: const EdgeInsets.all(8.0),
+                                  child: SingleChildScrollView(
+                                      child: tiamat.Text.error(error!)),
+                                )
+                              : Container()),
             ),
           ],
         ),
         tiamat.Button(
           text: promptConfirmRoomJoin,
           isLoading: joinLoading,
+          enabled: canJoin,
           onTap: () async {
             setState(() {
               joinLoading = true;
+              error = null;
             });
 
-            SpaceChild? result;
-            if (preview?.type == RoomType.space) {
-              result = SpaceChildSpace(await widget.client.joinSpace(text));
-            } else {
-              result = SpaceChildRoom(await widget.client.joinRoom(text));
-            }
+            try {
+              SpaceChild? result;
+              if (preview?.type == RoomType.space) {
+                result = SpaceChildSpace(await widget.client.joinSpace(text));
+              } else {
+                result = SpaceChildRoom(await widget.client.joinRoom(text));
+              }
 
-            widget.onPicked?.call(result);
+              widget.onPicked?.call(result);
+            } catch (exception) {
+              if (!mounted) return;
+              setState(() {
+                joinLoading = false;
+                error = exception.toString();
+              });
+            }
           },
         )
       ],
@@ -115,11 +197,14 @@ class _JoinRoomViewState extends State<JoinRoomView> {
 
   void onTextChanged(String value) {
     text = value;
+    final id = ++searchId;
 
     if (value.isEmpty) {
       setState(() {
         preview = null;
         loading = false;
+        canJoin = false;
+        error = null;
       });
       searchDebouncer.cancel();
       return;
@@ -128,13 +213,34 @@ class _JoinRoomViewState extends State<JoinRoomView> {
     setState(() {
       preview = null;
       loading = true;
+      canJoin = false;
+      error = null;
     });
 
     searchDebouncer.run(() async {
-      var result = await widget.client.getRoomPreview(value);
+      RoomPreview? result;
+      String? message;
+      bool joinable = false;
+
+      try {
+        result = await widget.client.getRoomPreview(value);
+        joinable = result != null;
+        if (result == null) message = errorNoPreviewData;
+      } on RoomPreviewException catch (exception) {
+        message = messageForFailure(exception);
+        joinable = exception.canTryJoining;
+      } catch (exception) {
+        message = exception.toString();
+      }
+
+      // a newer address was typed while this request was running
+      if (!mounted || id != searchId) return;
+
       setState(() {
         preview = result;
         loading = false;
+        canJoin = joinable;
+        error = message;
       });
     });
   }

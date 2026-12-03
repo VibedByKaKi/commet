@@ -203,6 +203,7 @@ abstract class Client {
   Future<RoomPreview?> getSpacePreview(String address);
 
   /// Queries the server for information about a room which this client is not a member of
+  /// Throws a [RoomPreviewException] when the preview could not be fetched
   Future<RoomPreview?> getRoomPreview(String address);
 
   /// Update the current user avatar

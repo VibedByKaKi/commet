@@ -49,6 +49,9 @@ extension MatrixExtensions on Client {
       _ => commet.RoomVisibilityPrivate(),
     };
 
+    // Rooms without a name are still joinable, show their address instead
+    name ??= result["canonical_alias"] as String? ?? id;
+
     if (name != null && id != null) {
       ImageProvider? image;
       if (avatar != null) {

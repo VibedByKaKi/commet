@@ -46,12 +46,14 @@ class Button extends StatelessWidget {
     this.text = "Hello, World!",
     this.onTap,
     this.isLoading,
+    this.enabled = true,
     this.type = ButtonType.primary,
   });
   final ButtonType type;
   final String text;
   final Function? onTap;
   final bool? isLoading;
+  final bool enabled;
 
   const Button.secondary({
     Key? key,
@@ -59,6 +61,7 @@ class Button extends StatelessWidget {
     this.onTap,
     this.isLoading,
   })  : type = ButtonType.secondary,
+        enabled = true,
         super(key: key);
 
   const Button.success({
@@ -67,6 +70,7 @@ class Button extends StatelessWidget {
     this.onTap,
     this.isLoading,
   })  : type = ButtonType.success,
+        enabled = true,
         super(key: key);
 
   const Button.danger({
@@ -75,6 +79,7 @@ class Button extends StatelessWidget {
     this.onTap,
     this.isLoading,
   })  : type = ButtonType.danger,
+        enabled = true,
         super(key: key);
 
   const Button.critical({
@@ -83,6 +88,7 @@ class Button extends StatelessWidget {
     this.onTap,
     this.isLoading,
   })  : type = ButtonType.critical,
+        enabled = true,
         super(key: key);
 
   @override
@@ -137,7 +143,7 @@ class Button extends StatelessWidget {
 
     return ElevatedButton(
       style: style,
-      onPressed: isLoading == true
+      onPressed: isLoading == true || !enabled
           ? null
           : () {
               onTap?.call();

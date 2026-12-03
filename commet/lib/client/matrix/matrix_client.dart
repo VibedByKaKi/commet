@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:http/http.dart' as http;
 import 'package:collection/collection.dart';
 import 'package:commet/client/alert.dart';
 import 'package:commet/client/auth.dart';
@@ -733,15 +734,42 @@ class MatrixClient extends Client {
 
   @override
   Future<RoomPreview?> getRoomPreview(String address) async {
-    try {
-      var info = parseAddressToIdAndVia(address);
-      if (info == null) return null;
+    var info = parseAddressToIdAndVia(address);
+    if (info == null) {
+      throw RoomPreviewException(
+          RoomPreviewFailure.invalidAddress, "Invalid address");
+    }
 
+    try {
       return await _matrixClient.getRoomPreview(info.$1, via: info.$2);
+    } on matrix.MatrixException catch (exception) {
+      throw RoomPreviewException(
+          _classifyPreviewError(exception), exception.toString());
+    } on TimeoutException catch (exception) {
+      throw RoomPreviewException(
+          RoomPreviewFailure.network, exception.toString());
+    } on http.ClientException catch (exception) {
+      throw RoomPreviewException(
+          RoomPreviewFailure.network, exception.toString());
     } catch (exception, trace) {
       Log.onError(exception, trace);
-      return null;
+      throw RoomPreviewException(
+          RoomPreviewFailure.unknown, exception.toString());
     }
+  }
+
+  RoomPreviewFailure _classifyPreviewError(matrix.MatrixException exception) {
+    final status = exception.response?.statusCode;
+
+    return switch (exception.errcode) {
+      "M_UNRECOGNIZED" => RoomPreviewFailure.unsupported,
+      "M_NOT_FOUND" => RoomPreviewFailure.notFoundOrPrivate,
+      "M_FORBIDDEN" => RoomPreviewFailure.forbidden,
+      "M_LIMIT_EXCEEDED" => RoomPreviewFailure.rateLimited,
+      _ when status == 502 || status == 504 =>
+        RoomPreviewFailure.serverUnreachable,
+      _ => RoomPreviewFailure.unknown,
+    };
   }
 
   @override
