@@ -4,8 +4,11 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 
 class StarTrailsBackground extends StatefulWidget {
-  const StarTrailsBackground({super.key, this.child});
+  const StarTrailsBackground({super.key, this.child, this.animated = true});
   final Widget? child;
+
+  /// When false, a single frame is drawn and the shader stops repainting
+  final bool animated;
 
   @override
   State<StarTrailsBackground> createState() => _StarTrailsBackgroundState();
@@ -48,6 +51,8 @@ class _StarTrailsBackgroundState extends State<StarTrailsBackground> {
 
   void frameTimer(Timer timer) {
     if (animate) {
+      if (!widget.animated) return;
+
       setState(() {
         delta += 1 / 60;
       });

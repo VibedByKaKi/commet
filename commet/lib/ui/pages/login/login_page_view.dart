@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:commet/client/auth.dart';
 import 'package:commet/config/global_config.dart';
+import 'package:commet/main.dart';
 import 'package:commet/ui/atoms/shader/star_trails.dart';
 import 'package:commet/ui/navigation/navigation_utils.dart';
 import 'package:commet/ui/pages/settings/app_settings_page.dart';
@@ -55,6 +56,10 @@ class _LoginPageViewState extends State<LoginPageView> {
   );
   final TextEditingController _usernameTextField = TextEditingController();
   final TextEditingController _passwordTextField = TextEditingController();
+  final FocusNode _usernameFocus = FocusNode();
+  final FocusNode _passwordFocus = FocusNode();
+
+  bool backgroundAnimated = preferences.loginBackgroundAnimated;
 
   String get promptHomeserver => Intl.message("Homeserver",
       name: "promptHomeserver",
@@ -72,6 +77,18 @@ class _LoginPageViewState extends State<LoginPageView> {
       name: "promptSubmitLogin",
       desc: "Prompt to submit the username and password, and attempt to login");
 
+  String get tooltipDisableBackgroundAnimation => Intl.message(
+      "Disable background animation",
+      name: "tooltipDisableBackgroundAnimation",
+      desc:
+          "Tooltip for a button on the login page which stops the animated background, which can overload some GPUs");
+
+  String get tooltipEnableBackgroundAnimation => Intl.message(
+      "Enable background animation",
+      name: "tooltipEnableBackgroundAnimation",
+      desc:
+          "Tooltip for a button on the login page which starts the animated background");
+
   @override
   void initState() {
     if (_homeserverTextField.text != "") {
@@ -83,6 +100,13 @@ class _LoginPageViewState extends State<LoginPageView> {
   }
 
   @override
+  void dispose() {
+    _usernameFocus.dispose();
+    _passwordFocus.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       resizeToAvoidBottomInset: false,
@@ -90,7 +114,7 @@ class _LoginPageViewState extends State<LoginPageView> {
         children: [
           ImageFiltered(
             imageFilter: ImageFilter.blur(sigmaX: 0, sigmaY: 0),
-            child: const StarTrailsBackground(),
+            child: StarTrailsBackground(animated: backgroundAnimated),
           ),
           SafeArea(
             child: Stack(
@@ -121,6 +145,31 @@ class _LoginPageViewState extends State<LoginPageView> {
                         )),
                   ),
               ],
+            ),
+          ),
+          SafeArea(
+            child: Align(
+              alignment: Alignment.topLeft,
+              child: Padding(
+                // leave room for the back button when it is shown
+                padding: EdgeInsets.fromLTRB(
+                    widget.canNavigateBack ? 82 : 8, 8, 0, 0),
+                child: SizedBox(
+                  height: 30,
+                  width: 30,
+                  child: Tooltip(
+                    message: backgroundAnimated
+                        ? tooltipDisableBackgroundAnimation
+                        : tooltipEnableBackgroundAnimation,
+                    child: tiamat.IconButton(
+                      icon: backgroundAnimated
+                          ? Icons.motion_photos_on
+                          : Icons.motion_photos_off,
+                      onPressed: toggleBackgroundAnimation,
+                    ),
+                  ),
+                ),
+              ),
             ),
           ),
           SafeArea(
@@ -311,20 +360,35 @@ class _LoginPageViewState extends State<LoginPageView> {
       height: 50,
       child: tiamat.Button(
         text: promptSubmitLogin,
-        onTap: flow != null
-            ? () => widget.doPasswordLogin
-                ?.call(flow, _usernameTextField.text, _passwordTextField.text)
-            : null,
+        onTap: flow != null ? submitPasswordLogin : null,
       ),
     );
+  }
+
+  void submitPasswordLogin() {
+    final flow = widget.flows?.whereType<PasswordLoginFlow>().firstOrNull;
+    if (flow == null || widget.isLoggingIn) return;
+
+    widget.doPasswordLogin
+        ?.call(flow, _usernameTextField.text, _passwordTextField.text);
+  }
+
+  void toggleBackgroundAnimation() {
+    setState(() {
+      backgroundAnimated = !backgroundAnimated;
+    });
+    preferences.setLoginBackgroundAnimated(backgroundAnimated);
   }
 
   TextField passwordEntry() {
     return TextField(
       autocorrect: false,
       controller: _passwordTextField,
+      focusNode: _passwordFocus,
       obscureText: true,
       readOnly: widget.isLoggingIn,
+      textInputAction: TextInputAction.done,
+      onSubmitted: (_) => submitPasswordLogin(),
       decoration: InputDecoration(
         border: const OutlineInputBorder(),
         labelText: promptPassword,
@@ -336,7 +400,10 @@ class _LoginPageViewState extends State<LoginPageView> {
     return TextField(
       autocorrect: false,
       controller: _usernameTextField,
+      focusNode: _usernameFocus,
       readOnly: widget.isLoggingIn,
+      textInputAction: TextInputAction.next,
+      onSubmitted: (_) => _passwordFocus.requestFocus(),
       inputFormatters: [FilteringTextInputFormatter.deny(RegExp("[ ]"))],
       decoration: InputDecoration(
         border: const OutlineInputBorder(),
@@ -352,6 +419,10 @@ class _LoginPageViewState extends State<LoginPageView> {
       readOnly: widget.isLoggingIn,
       onChanged: widget.updateHomeserver,
       keyboardType: TextInputType.url,
+      textInputAction: TextInputAction.next,
+      onSubmitted: (_) {
+        if (widget.hasPasswordSupport) _usernameFocus.requestFocus();
+      },
       inputFormatters: [FilteringTextInputFormatter.deny(RegExp("[ ]"))],
       decoration: InputDecoration(
           prefixText: 'https://',

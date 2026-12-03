@@ -35,6 +35,8 @@ class Preferences {
 
   static const String _systemHotkey = "system_wide_hotkey";
 
+  static const String _loginBackgroundAnimated = "login_background_animated";
+
   static final StreamController onSettingChangedController =
       StreamController.broadcast();
   Stream get onSettingChanged => onSettingChangedController.stream;
@@ -134,6 +136,13 @@ class Preferences {
   Future<void> clear() async {
     await _preferences!.clear();
   }
+
+  Future<void> setLoginBackgroundAnimated(bool value) async {
+    await _preferences!.setBool(_loginBackgroundAnimated, value);
+  }
+
+  bool get loginBackgroundAnimated =>
+      _preferences?.getBool(_loginBackgroundAnimated) ?? true;
 
   Future<void> setPushGateway(String value) async {
     await _preferences!.setString(_pushGateway, value);
