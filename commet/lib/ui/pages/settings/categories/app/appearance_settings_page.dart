@@ -146,6 +146,31 @@ class _AppearanceSettingsPageState extends State<AppearanceSettingsPage> {
         desc: "Description for hiding the rooms list on the Home main view",
       );
 
+  String get labelUseNativeLinks => Intl.message(
+        "Use native links",
+        name: "labelUseNativeLinks",
+        desc: "Label for rendering links in messages as native hyperlinks",
+      );
+
+  String get labelUseNativeLinksDescription => Intl.message(
+        "On web, render links as real hyperlinks which open in a new tab (requires the link warning to be disabled). On desktop, show the address of a hovered link in the bottom left corner",
+        name: "labelUseNativeLinksDescription",
+        desc: "Description for rendering links in messages as native hyperlinks",
+      );
+
+  String get labelDisableLinkWarning => Intl.message(
+        "Disable link warning",
+        name: "labelDisableLinkWarning",
+        desc: "Label for opening links without asking for confirmation first",
+      );
+
+  String get labelDisableLinkWarningDescription => Intl.message(
+        "Open links in messages without asking for confirmation first",
+        name: "labelDisableLinkWarningDescription",
+        desc:
+            "Description for opening links without asking for confirmation first",
+      );
+
   @override
   void initState() {
     super.initState();
@@ -258,6 +283,18 @@ class _AppearanceSettingsPageState extends State<AppearanceSettingsPage> {
                   preference: preferences.showRoomsInHomeSidebar,
                   title: labelShowRoomsInHomeSidebar,
                   description: labelShowRoomsInHomeSidebarDescription,
+                ),
+                const Seperator(),
+                BooleanPreferenceToggle(
+                  preference: preferences.useNativeLinks,
+                  title: labelUseNativeLinks,
+                  description: labelUseNativeLinksDescription,
+                ),
+                const Seperator(),
+                BooleanPreferenceToggle(
+                  preference: preferences.disableLinkWarning,
+                  title: labelDisableLinkWarning,
+                  description: labelDisableLinkWarningDescription,
                 ),
               ],
             ),

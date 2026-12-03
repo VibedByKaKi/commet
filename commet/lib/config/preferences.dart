@@ -420,6 +420,14 @@ class Preferences {
   BoolPreference hideRecentActivityFromHome =
       BoolPreference("hide_recent_activity_from_home", defaultValue: false);
 
+  /// On web, links are real `<a target="_blank" rel="nofollow">` elements. On
+  /// desktop, hovering a link shows its address in the bottom left corner.
+  BoolPreference useNativeLinks =
+      BoolPreference("use_native_links", defaultValue: true);
+
+  BoolPreference disableLinkWarning =
+      BoolPreference("disable_link_warning", defaultValue: true);
+
   BoolPreference hideRoomsFromHome =
       BoolPreference("hide_rooms_from_home", defaultValue: true);
 

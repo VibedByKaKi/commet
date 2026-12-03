@@ -1,5 +1,6 @@
 import 'package:commet/client/matrix/matrix_client.dart';
 import 'package:commet/debug/log.dart';
+import 'package:commet/main.dart';
 import 'package:commet/ui/navigation/adaptive_dialog.dart';
 import 'package:commet/utils/error_utils.dart';
 import 'package:commet/utils/event_bus.dart';
@@ -62,6 +63,8 @@ class LinkUtils {
     }
 
     var openUrl = uri;
+
+    bypassConfirmation = bypassConfirmation || preferences.disableLinkWarning.value;
 
     if (context != null) {
       var handler = await SmartLinkHandling.getHandler(openUrl);
