@@ -8,6 +8,7 @@ import 'package:commet/ui/organisms/chat/chat.dart';
 import 'package:commet/ui/organisms/room_event_search/room_event_search_widget.dart';
 import 'package:commet/ui/organisms/room_members_list/room_members_list.dart';
 import 'package:commet/ui/organisms/room_pinned_messages/room_pinned_messages_widget.dart';
+import 'package:commet/ui/organisms/room_thread_list/room_thread_list_widget.dart';
 import 'package:commet/ui/organisms/room_quick_access_menu/room_quick_access_menu_mobile.dart';
 import 'package:commet/ui/organisms/room_widgets/room_widgets_view.dart';
 import 'package:commet/ui/pages/main/main_page.dart';
@@ -20,6 +21,7 @@ import 'package:tiamat/tiamat.dart' as tiamat;
 enum SidePanelState {
   defaultView,
   thread,
+  threadList,
   search,
   pinnedMessages,
   calendar,
@@ -55,6 +57,7 @@ class _RoomSidePanelState extends State<RoomSidePanel> {
     subs = [
       EventBus.openThread.stream.listen(onOpenThreadSignal),
       EventBus.closeThread.stream.listen(onCloseThreadSignal),
+      EventBus.openThreadList.stream.listen(onShowThreadList),
       EventBus.startSearch.stream.listen(onStartSearch),
       EventBus.openPinnedMessages.stream.listen(onShowPinnedMessages),
       EventBus.openCalendar.stream.listen(onShowCalendar),
@@ -104,6 +107,8 @@ class _RoomSidePanelState extends State<RoomSidePanel> {
         return buildDefaultView();
       case SidePanelState.thread:
         return buildThread();
+      case SidePanelState.threadList:
+        return buildThreadList();
       case SidePanelState.search:
         return buildSearch();
       case SidePanelState.pinnedMessages:
@@ -192,6 +197,43 @@ class _RoomSidePanelState extends State<RoomSidePanel> {
         ],
       ),
     );
+  }
+
+  void onShowThreadList(void event) {
+    setState(() {
+      if (state == SidePanelState.threadList) {
+        state = SidePanelState.defaultView;
+      } else {
+        state = SidePanelState.threadList;
+      }
+    });
+  }
+
+  Widget buildThreadList() {
+    return SizedBox(
+        width: MediaQuery.of(context).desktop ? 300 : null,
+        child: Column(
+          children: [
+            if (MediaQuery.of(context).mobile)
+              RoomQuickAccessMenuViewMobile(
+                room: widget.state.currentRoom!,
+                key: ValueKey(
+                    "quick_access_menu_${widget.state.currentRoom!.localId}"),
+              ),
+            Expanded(
+              child: RoomThreadListWidget(
+                room: widget.state.currentRoom!,
+                key: ValueKey(
+                    "thread_list_${widget.state.currentRoom!.localId}"),
+                onThreadClicked: (eventId) => EventBus.openThread.add((
+                  widget.state.currentRoom!.client.identifier,
+                  widget.state.currentRoom!.identifier,
+                  eventId
+                )),
+              ),
+            ),
+          ],
+        ));
   }
 
   Widget buildSearch() {

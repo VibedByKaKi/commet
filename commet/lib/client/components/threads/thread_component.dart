@@ -21,4 +21,7 @@ abstract class ThreadsComponent<T extends Client> implements Component<T> {
   });
 
   TimelineEvent? getFirstReplyToThread(TimelineEvent event, Timeline timeline);
+
+  /// Fetches the root events of all threads in a room, most recently active first
+  Future<List<TimelineEvent>> getThreadRoots(Room room);
 }

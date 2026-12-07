@@ -4,6 +4,7 @@ import 'package:commet/client/components/direct_messages/direct_message_componen
 import 'package:commet/client/components/event_search/event_search_component.dart';
 import 'package:commet/client/components/invitation/invitation_component.dart';
 import 'package:commet/client/components/pinned_messages/pinned_messages_component.dart';
+import 'package:commet/client/components/threads/thread_component.dart';
 import 'package:commet/client/components/voip/voip_component.dart';
 import 'package:commet/client/components/voip_room/voip_room_component.dart';
 import 'package:commet/client/components/widgets/widget_component.dart';
@@ -28,6 +29,9 @@ class RoomQuickAccessMenu {
 
     final bool supportsPinnedMessages =
         room.getComponent<PinnedMessagesComponent>() != null;
+
+    final bool supportsThreads =
+        room.client.getComponent<ThreadsComponent>() != null;
 
     final calls = room.client.getComponent<VoipComponent>();
     final direct = room.client.getComponent<DirectMessagesComponent>();
@@ -74,6 +78,11 @@ class RoomQuickAccessMenu {
               name: "Pinned Messages",
               action: (context) => EventBus.openPinnedMessages.add(null),
               icon: Icons.push_pin),
+        if (supportsThreads)
+          RoomQuickAccessMenuEntry(
+              name: "Threads",
+              action: (context) => EventBus.openThreadList.add(null),
+              icon: Icons.forum),
         if (canSearch)
           RoomQuickAccessMenuEntry(
               name: CommonStrings.promptSearch,

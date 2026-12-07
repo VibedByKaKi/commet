@@ -185,4 +185,31 @@ class MatrixThreadsComponent implements ThreadsComponent<MatrixClient> {
 
     return null;
   }
+
+  @override
+  Future<List<TimelineEvent>> getThreadRoots(Room room) async {
+    if (room is! MatrixRoom) {
+      return [];
+    }
+
+    var roots = <TimelineEvent>[];
+    String? from;
+
+    do {
+      var response = await client.getMatrixClient().getThreadRoots(
+            room.identifier,
+            limit: 50,
+            from: from,
+          );
+
+      for (var event in response.chunk) {
+        roots.add(room.convertEvent(
+            matrix.Event.fromMatrixEvent(event, room.matrixRoom)));
+      }
+
+      from = response.nextBatch;
+    } while (from != null && roots.length < 200);
+
+    return roots;
+  }
 }

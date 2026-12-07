@@ -72,6 +72,8 @@ class EventBus {
   static StreamController<void> openPinnedMessages =
       StreamController.broadcast();
 
+  static StreamController<void> openThreadList = StreamController.broadcast();
+
   static StreamController<void> openCalendar = StreamController.broadcast();
 
   static StreamController<void> openWidgets = StreamController.broadcast();
