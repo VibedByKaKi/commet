@@ -177,7 +177,7 @@ class MatrixThreadTimeline implements Timeline {
     isLoadingHistory = true;
 
     nextChunkRequest = getThreadEvents(nextBatch: nextBatch);
-    var nextEvents = await nextChunkRequest;
+    List<TimelineEvent> nextEvents = await nextChunkRequest;
 
     nextChunkRequest = null;
 
