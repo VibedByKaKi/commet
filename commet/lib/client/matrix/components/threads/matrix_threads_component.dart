@@ -102,30 +102,35 @@ class MatrixThreadsComponent implements ThreadsComponent<MatrixClient> {
       return null;
     }
 
+    matrix.Event? latest;
+
     if (event.event.unsigned?.containsKey("m.relations") == true) {
       var relations =
           event.event.unsigned!["m.relations"] as Map<String, dynamic>;
       if (relations.containsKey("m.thread")) {
         var info = relations["m.thread"] as Map<String, dynamic>;
         if (info.containsKey("latest_event") == true) {
-          var matrixEvent =
-              matrix.Event.fromJson(info["latest_event"], tl.room);
-
-          tl.addAggregatedEvent(matrixEvent);
-
-          return (timeline.room as MatrixRoom).convertEvent(matrixEvent);
+          latest = matrix.Event.fromJson(info["latest_event"], tl.room);
+          tl.addAggregatedEvent(latest);
         }
       }
     }
 
-    var events =
-        event.event.aggregatedEvents(tl, matrix.RelationshipTypes.thread);
+    // The server summary can be stale, and aggregated events have no order,
+    // so pick whichever reply is newest.
+    for (var reply
+        in event.event.aggregatedEvents(tl, matrix.RelationshipTypes.thread)) {
+      if (latest == null ||
+          reply.originServerTs.isAfter(latest.originServerTs)) {
+        latest = reply;
+      }
+    }
 
-    var firstEvent = events.firstOrNull;
-    if (firstEvent == null) {
+    if (latest == null) {
       return null;
     }
-    return (timeline.room as MatrixRoom).convertEvent(firstEvent);
+
+    return (timeline.room as MatrixRoom).convertEvent(latest);
   }
 
   @override

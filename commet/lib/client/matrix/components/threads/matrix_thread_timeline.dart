@@ -88,6 +88,7 @@ class MatrixThreadTimeline implements Timeline {
         "/client/unstable/rooms/${room.identifier}/relations/$threadRootId/m.thread",
         query: {
           "limit": limit.toString(),
+          "dir": "b",
           if (nextBatch != null) "from": nextBatch
         });
 
@@ -115,6 +116,11 @@ class MatrixThreadTimeline implements Timeline {
         .map((e) =>
             room.convertEvent(e, timeline: mainRoomTimeline.matrixTimeline))
         .toList();
+
+    // Newest first, matching the order of the main room timeline. Servers do
+    // not agree on the default direction of this endpoint.
+    convertedEvents
+        .sort((a, b) => b.originServerTs.compareTo(a.originServerTs));
 
     this.nextBatch = data["next_batch"] as String?;
 
@@ -190,6 +196,7 @@ class MatrixThreadTimeline implements Timeline {
     nextChunkRequest = null;
 
     for (var event in nextEvents) {
+      if (hasEvent(event.eventId)) continue;
       events.add(event);
       onEventAdded.add(events.length - 1);
     }
@@ -263,7 +270,7 @@ class MatrixThreadTimeline implements Timeline {
   void onMainTimelineEventAdded(int index) {
     var event = mainRoomTimeline.events[index];
 
-    if (!isEventInThisThread(event)) {
+    if (!isEventInThisThread(event) || hasEvent(event.eventId)) {
       return;
     }
 
@@ -287,16 +294,12 @@ class MatrixThreadTimeline implements Timeline {
       var originalIndex =
           events.indexWhere((element) => element.eventId == event.eventId);
 
-      var finalIndex = originalIndex;
-
-      if (finalIndex == -1) {
-        finalIndex = 0;
+      if (originalIndex == -1) {
+        return;
       }
 
-      events[finalIndex] = event;
-      if (originalIndex != -1) {
-        onChange.add(finalIndex);
-      }
+      events[originalIndex] = event;
+      onChange.add(originalIndex);
     }
   }
 
@@ -306,9 +309,8 @@ class MatrixThreadTimeline implements Timeline {
       var index =
           events.indexWhere((element) => element.eventId == event.eventId);
 
-      events.removeAt(index);
-
       if (index != -1) {
+        events.removeAt(index);
         onRemove.add(index);
       }
     }
