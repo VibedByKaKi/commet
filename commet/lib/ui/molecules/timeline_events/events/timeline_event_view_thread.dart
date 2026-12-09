@@ -37,6 +37,12 @@ class _TimelineEventViewThreadState extends State<TimelineEventViewThread> {
     super.initState();
   }
 
+  @override
+  void didUpdateWidget(TimelineEventViewThread oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    getStateFromIndex(widget.initialIndex);
+  }
+
   void getStateFromIndex(int index) {
     var event = widget.timeline.events[index];
     threadEventId = event.eventId;
@@ -49,7 +55,7 @@ class _TimelineEventViewThreadState extends State<TimelineEventViewThread> {
     var sender = widget.timeline.room.getMemberOrFallback(threadEvent.senderId);
 
     if (threadEvent is TimelineEventMessage) {
-      body = threadEvent.body;
+      body = threadEvent.getPlaintextBody(widget.timeline);
     } else if (threadEvent is TimelineEventSticker) {
       body = threadEvent.stickerName;
     }
