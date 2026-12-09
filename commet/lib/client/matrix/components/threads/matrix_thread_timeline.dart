@@ -124,21 +124,7 @@ class MatrixThreadTimeline implements Timeline {
 
     this.nextBatch = data["next_batch"] as String?;
 
-    if (this.nextBatch == null) {
-      finished = true;
-      var root = data["original_event"] as Map<String, dynamic>?;
-      if (root != null) {
-        var matrixEvent = matrix.Event.fromJson(root, room.matrixRoom);
-        if (matrixEvent.type == "m.room.encrypted") {
-          var decrypted = await mx.encryption?.decryptRoomEvent(matrixEvent);
-          if (decrypted != null) {
-            matrixEvent = decrypted;
-          }
-        }
-        var event = room.convertEvent(matrixEvent);
-        convertedEvents.add(event);
-      }
-    }
+    finished = this.nextBatch == null;
 
     return convertedEvents;
   }
@@ -195,9 +181,28 @@ class MatrixThreadTimeline implements Timeline {
 
     nextChunkRequest = null;
 
+    // The root is the oldest event, so it always stays last. Not every
+    // server reports it on the final page, so fetch it directly.
+    var root = events.where((e) => e.eventId == threadRootId).firstOrNull;
+    root ??= nextEvents.where((e) => e.eventId == threadRootId).firstOrNull;
+    root ??= await room.getEvent(threadRootId);
+
+    if (root != null) {
+      var rootIndex = events.indexWhere((e) => e.eventId == threadRootId);
+      if (rootIndex != -1) {
+        events.removeAt(rootIndex);
+        onRemove.add(rootIndex);
+      }
+    }
+
     for (var event in nextEvents) {
-      if (hasEvent(event.eventId)) continue;
+      if (event.eventId == threadRootId || hasEvent(event.eventId)) continue;
       events.add(event);
+      onEventAdded.add(events.length - 1);
+    }
+
+    if (root != null) {
+      events.add(root);
       onEventAdded.add(events.length - 1);
     }
 
