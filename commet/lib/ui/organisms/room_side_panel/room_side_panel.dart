@@ -42,6 +42,7 @@ class RoomSidePanel extends StatefulWidget {
 
 class _RoomSidePanelState extends State<RoomSidePanel> {
   String? _currentThreadId;
+  bool _openedFromThreadList = false;
   String? get currentThreadId => _currentThreadId;
 
   late SidePanelState state;
@@ -132,6 +133,8 @@ class _RoomSidePanelState extends State<RoomSidePanel> {
     EventBus.doOpenRoom(roomId, clientId: clientId, threadId: threadId);
 
     setState(() {
+      _openedFromThreadList = state == SidePanelState.threadList ||
+          (state == SidePanelState.thread && _openedFromThreadList);
       _currentThreadId = threadId;
       state = SidePanelState.thread;
     });
@@ -140,7 +143,10 @@ class _RoomSidePanelState extends State<RoomSidePanel> {
   void onCloseThreadSignal(void event) {
     setState(() {
       _currentThreadId = null;
-      state = SidePanelState.defaultView;
+      state = _openedFromThreadList
+          ? SidePanelState.threadList
+          : SidePanelState.defaultView;
+      _openedFromThreadList = false;
     });
   }
 
