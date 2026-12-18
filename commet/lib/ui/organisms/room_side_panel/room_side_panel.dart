@@ -141,6 +141,12 @@ class _RoomSidePanelState extends State<RoomSidePanel> {
   }
 
   void onCloseThreadSignal(void event) {
+    // On mobile, going back to the main timeline is handled by focusTimeline.
+    // When returning to the thread list, the panel must stay open.
+    if (!_openedFromThreadList) {
+      EventBus.focusTimeline.add(null);
+    }
+
     setState(() {
       _currentThreadId = null;
       state = _openedFromThreadList
