@@ -43,6 +43,7 @@ class RoomSidePanel extends StatefulWidget {
 class _RoomSidePanelState extends State<RoomSidePanel> {
   String? _currentThreadId;
   bool _openedFromThreadList = false;
+  final _threadListCache = RoomThreadListCache();
   String? get currentThreadId => _currentThreadId;
 
   late SidePanelState state;
@@ -235,6 +236,7 @@ class _RoomSidePanelState extends State<RoomSidePanel> {
             Expanded(
               child: RoomThreadListWidget(
                 room: widget.state.currentRoom!,
+                cache: _threadListCache,
                 key: ValueKey(
                     "thread_list_${widget.state.currentRoom!.localId}"),
                 onThreadClicked: (eventId) => EventBus.openThread.add((
